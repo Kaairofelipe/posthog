@@ -148,10 +148,16 @@ async def update_batch_export_backfill_model(inputs: UpdateBatchExportBackfillIn
             result = await database_sync_to_async(
                 lambda: BatchExportRun.objects.filter(
                     backfill_id=inputs.id,
-                    status=BatchExportRun.Status.COMPLETED,
-                ).aggregate(total=Sum("records_completed"))
+                    status__in=[
+                        BatchExportRun.Status.COMPLETED,
+                        BatchExportRun.Status.COMPLETED_WITH_FAILURES,
+                    ],
+                ).aggregate(
+                    total_completed=Sum("records_completed"),
+                    total_failed=Sum("records_failed"),
+                )
             )()
-            total_records_count = result["total"]
+            total_records_count = (result["total_completed"] or 0) + (result["total_failed"] or 0)
 
             if estimated_records_count is not None:
                 logger.info(
