@@ -166,6 +166,16 @@ function BatchExportLatestRuns({ id, context }: BatchExportRunsLogicProps): JSX.
                             if (run.records_completed == null) {
                                 return ''
                             }
+                            if (run.records_failed != null && run.records_failed > 0) {
+                                return (
+                                    <span>
+                                        {humanFriendlyNumber(run.records_completed)}
+                                        <span className="text-warning ml-1">
+                                            ({humanFriendlyNumber(run.records_failed)} failed)
+                                        </span>
+                                    </span>
+                                )
+                            }
                             return humanFriendlyNumber(run.records_completed)
                         },
                     },
@@ -282,6 +292,16 @@ export function BatchExportRunsGrouped({
                                         render: (_, run) => {
                                             if (run.records_completed == null) {
                                                 return ''
+                                            }
+                                            if (run.records_failed != null && run.records_failed > 0) {
+                                                return (
+                                                    <span>
+                                                        {humanFriendlyNumber(run.records_completed)}
+                                                        <span className="text-warning ml-1">
+                                                            ({humanFriendlyNumber(run.records_failed)} failed)
+                                                        </span>
+                                                    </span>
+                                                )
                                             }
                                             return humanFriendlyNumber(run.records_completed)
                                         },
@@ -508,6 +528,8 @@ const colorForStatus = (status: BatchExportRun['status']): 'success' | 'primary'
     switch (status) {
         case 'Completed':
             return 'success'
+        case 'CompletedWithFailures':
+            return 'warning'
         case 'ContinuedAsNew':
         case 'Running':
         case 'Starting':

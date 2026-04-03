@@ -5962,6 +5962,7 @@ export type RawBatchExportRun = {
     status:
         | 'Cancelled'
         | 'Completed'
+        | 'CompletedWithFailures'
         | 'ContinuedAsNew'
         | 'Failed'
         | 'FailedRetryable'
@@ -5974,6 +5975,7 @@ export type RawBatchExportRun = {
     data_interval_end: string
     last_updated_at?: string
     records_completed?: number
+    records_failed?: number
     bytes_exported?: number
 }
 
@@ -5982,6 +5984,7 @@ export type BatchExportRun = {
     status:
         | 'Cancelled'
         | 'Completed'
+        | 'CompletedWithFailures'
         | 'ContinuedAsNew'
         | 'Failed'
         | 'FailedRetryable'
@@ -5994,6 +5997,7 @@ export type BatchExportRun = {
     data_interval_end: Dayjs
     last_updated_at?: Dayjs
     records_completed?: number
+    records_failed?: number
     bytes_exported?: number
 }
 
