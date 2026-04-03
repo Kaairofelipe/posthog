@@ -119,8 +119,10 @@ class TestSharedPaymentToken(StripeProvisioningTestBase):
         assert res.json()["service_id"] == "pay_as_you_go"
 
         mock_post.assert_called_once()
-        call_kwargs = mock_post.call_args[1]
+        call_args, call_kwargs = mock_post.call_args
+        assert "/api/activate/authorize" in call_args[0]
         assert call_kwargs["json"] == {"shared_payment_token": "spt_upgrade_123"}
+        assert "Bearer test_billing_token" in call_kwargs["headers"]["Authorization"]
 
     def test_update_service_without_spt(self):
         token = self._get_bearer_token()

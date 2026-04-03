@@ -670,6 +670,14 @@ def _activate_billing_with_spt(team: Team, user: User, spt_token: str) -> bool:
         return False
 
 
+def _maybe_activate_billing_with_spt(request: Request, team: Team, user: User) -> None:
+    payment_credentials = request.data.get("payment_credentials")
+    if isinstance(payment_credentials, dict) and payment_credentials.get("type") == "stripe_payment_token":
+        spt_token = payment_credentials.get("stripe_payment_token")
+        if spt_token:
+            _activate_billing_with_spt(team, user, spt_token)
+
+
 def _create_provisioned_pat(user: User, team: Team) -> str | None:
     """Create a Personal API Key for a Stripe-provisioned user and return the raw key value."""
     try:
@@ -730,11 +738,7 @@ def provisioning_resources_create(request: Request) -> Response:
     resolved_service_id = service_id or ANALYTICS_SERVICE_ID
     cache.set(f"{RESOURCE_SERVICE_CACHE_PREFIX}{team_id}", resolved_service_id, timeout=None)
 
-    payment_credentials = request.data.get("payment_credentials")
-    if isinstance(payment_credentials, dict) and payment_credentials.get("type") == "stripe_payment_token":
-        spt_token = payment_credentials.get("stripe_payment_token")
-        if spt_token:
-            _activate_billing_with_spt(team, user, spt_token)
+    _maybe_activate_billing_with_spt(request, team, user)
 
     region = get_instance_region() or "US"
     host = _region_to_host(region)
@@ -886,11 +890,7 @@ def provisioning_update_service(request: Request, resource_id: str) -> Response:
     resolved_service_id = service_id or cache.get(f"{RESOURCE_SERVICE_CACHE_PREFIX}{team_id}") or ANALYTICS_SERVICE_ID
     cache.set(f"{RESOURCE_SERVICE_CACHE_PREFIX}{team_id}", resolved_service_id, timeout=None)
 
-    payment_credentials = request.data.get("payment_credentials")
-    if isinstance(payment_credentials, dict) and payment_credentials.get("type") == "stripe_payment_token":
-        spt_token = payment_credentials.get("stripe_payment_token")
-        if spt_token:
-            _activate_billing_with_spt(team, user, spt_token)
+    _maybe_activate_billing_with_spt(request, team, user)
 
     _capture_provisioning_event("update_service", "success", service_id=resolved_service_id, team_id=team_id)
 
