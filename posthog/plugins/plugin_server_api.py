@@ -134,13 +134,5 @@ def create_batch_hog_flow_job_invocation(team_id: int, hog_flow_id: UUIDT, batch
     )
 
 
-def create_schedule_hog_flow_invocation(team_id: int, hog_flow_id: str, variables: dict) -> requests.Response:
-    return internal_requests.post(
-        CDP_API_URL + f"/api/projects/{team_id}/hog_flows/{hog_flow_id}/schedule_invocations",
-        json={"variables": variables},
-        headers=get_internal_api_headers(),
-    )
-
-
 def get_plugin_server_status() -> requests.Response:
     return internal_requests.get(CDP_API_URL + f"/_health")

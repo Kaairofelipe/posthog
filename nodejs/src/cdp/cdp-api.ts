@@ -164,10 +164,6 @@ export class CdpApi {
             '/api/projects/:team_id/hog_flows/:id/batch_invocations/:parent_run_id',
             asyncHandler(this.postHogFlowBatchInvocation)
         )
-        router.post(
-            '/api/projects/:team_id/hog_flows/:id/schedule_invocations',
-            asyncHandler(this.postHogFlowScheduleInvocation)
-        )
         router.get('/api/projects/:team_id/hog_functions/:id/status', asyncHandler(this.getFunctionStatus()))
         router.patch('/api/projects/:team_id/hog_functions/:id/status', asyncHandler(this.patchFunctionStatus()))
         router.get('/api/hog_functions/states', asyncHandler(this.getFunctionStates()))
@@ -586,56 +582,6 @@ export class CdpApi {
             res.json({ status: 'queued' })
         } catch (e) {
             logger.error('Error handling hogflow batch invocation', { error: e })
-            res.status(500).json({ error: [e.message] })
-        }
-    }
-
-    private postHogFlowScheduleInvocation = async (req: ModifiedRequest, res: express.Response): Promise<any> => {
-        try {
-            const { id, team_id } = req.params
-
-            logger.info('⚡️', 'Received hogflow schedule invocation', { id, team_id })
-
-            const team = await this.deps.teamManager.getTeam(parseInt(team_id)).catch(() => null)
-
-            if (!team) {
-                return res.status(404).json({ error: 'Team not found' })
-            }
-
-            const hogFlow = await this.hogFlowManager.getHogFlow(id)
-
-            if (!hogFlow || hogFlow.team_id !== team.id) {
-                return res.status(404).json({ error: 'Workflow not found' })
-            }
-
-            const kafkaProducer = this.deps.kafkaProducer
-            if (!kafkaProducer) {
-                return res.status(500).json({ error: 'Kafka producer not available' })
-            }
-
-            if (hogFlow.trigger.type !== 'schedule') {
-                return res.status(400).json({ error: 'Only schedule Workflows are supported for schedule invocations' })
-            }
-
-            // Reuse the batch Kafka topic - the batch consumer handles schedule triggers
-            // by creating a single invocation with no person matching.
-            const batchHogFlowRequest = {
-                teamId: team.id,
-                hogFlowId: hogFlow.id,
-                parentRunId: new UUIDT().toString(),
-                filters: { properties: [], filter_test_accounts: false },
-                variables: req.body.variables || {},
-            }
-
-            await kafkaProducer.produce({
-                topic: KAFKA_CDP_BATCH_HOGFLOW_REQUESTS,
-                value: Buffer.from(JSON.stringify(batchHogFlowRequest)),
-                key: `${team.id}_${hogFlow.id}`,
-            })
-
-            res.json({ status: 'queued' })
-        } catch (e) {
-            logger.error('Error handling hogflow schedule invocation', { error: e })
             res.status(500).json({ error: [e.message] })
         }
     }

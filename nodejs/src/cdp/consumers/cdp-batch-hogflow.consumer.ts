@@ -1,4 +1,3 @@
-import { DateTime } from 'luxon'
 import { Message } from 'node-rdkafka'
 
 import { InternalFetchService } from '~/common/services/internal-fetch'
@@ -13,7 +12,6 @@ import { HealthCheckResult, PluginsServerConfig, Team } from '../../types'
 import { logger } from '../../utils/logger'
 import { UUIDT } from '../../utils/utils'
 import { HogFlowBatchPersonQueryService } from '../services/hogflows/hogflow-batch-person-query.service'
-import { createHogFlowInvocation } from '../services/hogflows/hogflow-executor.service'
 import { CyclotronJobQueue } from '../services/job-queue/job-queue'
 import { CyclotronJobInvocation, HogFunctionFilters } from '../types'
 import { convertBatchHogFlowRequestToHogFunctionInvocationGlobals } from '../utils'
@@ -27,7 +25,6 @@ export interface BatchHogFlowRequest {
     parentRunId: string
     filters: Pick<HogFunctionFilters, 'properties' | 'filter_test_accounts'>
     group_type_index?: number
-    variables?: Record<string, any>
 }
 
 export interface BatchHogFlowRequestMessage {
@@ -107,54 +104,6 @@ export class CdpBatchHogFlowRequestsConsumer extends CdpConsumerBase<PluginsServ
     ): Promise<CyclotronJobInvocation[]> {
         const { batchHogFlowRequest, team, hogFlow } = batchHogFlowRequestMessage
         const { filters } = batchHogFlowRequest
-
-        // Schedule triggers have no person filters - create a single invocation with no person
-        if (hogFlow.trigger?.type === 'schedule') {
-            const defaultVariables =
-                hogFlow.variables?.reduce(
-                    (acc, variable) => {
-                        acc[variable.key] = variable.default || null
-                        return acc
-                    },
-                    {} as Record<string, any>
-                ) || {}
-
-            const mergedVariables = {
-                ...defaultVariables,
-                ...(batchHogFlowRequest.variables || {}),
-            }
-
-            const globals = {
-                event: {
-                    uuid: new UUIDT().toString(),
-                    event: '$workflow_scheduled',
-                    distinct_id: `workflow-${hogFlow.id}`,
-                    timestamp: DateTime.now().toISO()!,
-                    url: '',
-                    properties: {},
-                    elements_chain: '',
-                },
-                project: {
-                    id: team.id,
-                    name: team.name,
-                    url: `${this.config.SITE_URL ?? 'http://localhost:8000'}/project/${team.id}`,
-                },
-                variables: mergedVariables,
-            }
-
-            const filterGlobals = convertToHogFunctionFilterGlobal({
-                event: globals.event,
-                person: undefined,
-                groups: undefined,
-                variables: mergedVariables,
-            })
-
-            const invocation = createHogFlowInvocation(globals, hogFlow, filterGlobals)
-
-            invocation.parentRunId = batchHogFlowRequest.parentRunId
-
-            return [invocation]
-        }
 
         if (!filters.properties || !filters.properties.length) {
             logger.error('Batch HogFlow request missing property filters', { batchHogFlowRequest })
