@@ -98,8 +98,9 @@ class TestProvisioningServices(StripeProvisioningTestBase):
         res = self._get_signed("/api/agentic/provisioning/services")
         assert res.status_code == 200
         data = res.json()["data"]
-        assert len(data) == 1
+        assert len(data) == 2
         assert data[0]["id"] == "analytics"
+        assert data[1]["id"] == "pay_as_you_go"
         assert "PostHog" in data[0]["description"]
 
     @patch("ee.api.agentic_provisioning.views.requests.get", return_value=_mock_billing_response())

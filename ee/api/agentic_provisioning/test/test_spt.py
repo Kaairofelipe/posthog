@@ -83,6 +83,79 @@ class TestSharedPaymentToken(StripeProvisioningTestBase):
         assert res.status_code == 200
         assert res.json()["status"] == "complete"
 
+    @patch("ee.api.agentic_provisioning.views.requests.post")
+    @patch("ee.billing.billing_manager.build_billing_token", return_value="test_billing_token")
+    @patch("posthog.cloud_utils.get_cached_instance_license")
+    def test_update_service_calls_billing_with_spt(self, mock_license, mock_build_token, mock_post):
+        mock_license.return_value = MagicMock()
+        mock_post.return_value = MagicMock(status_code=200)
+
+        token = self._get_bearer_token()
+
+        # First provision a resource
+        res = self._post_signed_with_bearer(
+            "/api/agentic/provisioning/resources",
+            data={"service_id": "analytics"},
+            token=token,
+        )
+        assert res.status_code == 200
+        resource_id = res.json()["id"]
+
+        # Now update service with SPT (free -> pay_as_you_go upgrade)
+        mock_post.reset_mock()
+        res = self._post_signed_with_bearer(
+            f"/api/agentic/provisioning/resources/{resource_id}/update_service",
+            data={
+                "service_id": "pay_as_you_go",
+                "payment_credentials": {
+                    "type": "stripe_payment_token",
+                    "stripe_payment_token": "spt_upgrade_123",
+                },
+            },
+            token=token,
+        )
+        assert res.status_code == 200
+        assert res.json()["status"] == "complete"
+        assert res.json()["service_id"] == "pay_as_you_go"
+
+        mock_post.assert_called_once()
+        call_kwargs = mock_post.call_args[1]
+        assert call_kwargs["json"] == {"shared_payment_token": "spt_upgrade_123"}
+
+    def test_update_service_without_spt(self):
+        token = self._get_bearer_token()
+        res = self._post_signed_with_bearer(
+            "/api/agentic/provisioning/resources",
+            data={"service_id": "analytics"},
+            token=token,
+        )
+        resource_id = res.json()["id"]
+
+        res = self._post_signed_with_bearer(
+            f"/api/agentic/provisioning/resources/{resource_id}/update_service",
+            data={"service_id": "analytics"},
+            token=token,
+        )
+        assert res.status_code == 200
+        assert res.json()["status"] == "complete"
+
+    def test_update_service_rejects_unknown_service_id(self):
+        token = self._get_bearer_token()
+        res = self._post_signed_with_bearer(
+            "/api/agentic/provisioning/resources",
+            data={"service_id": "analytics"},
+            token=token,
+        )
+        resource_id = res.json()["id"]
+
+        res = self._post_signed_with_bearer(
+            f"/api/agentic/provisioning/resources/{resource_id}/update_service",
+            data={"service_id": "nonexistent_plan"},
+            token=token,
+        )
+        assert res.status_code == 400
+        assert res.json()["error"]["code"] == "unknown_service"
+
     def test_token_exchange_returns_orchestrator(self):
         """Token exchange should return payment_credentials: orchestrator so Stripe collects payment."""
         token_response = self._exchange_code_and_get_response()

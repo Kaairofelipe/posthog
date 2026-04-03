@@ -66,12 +66,12 @@ ACCESS_TOKEN_EXPIRY_SECONDS = 365 * 24 * 3600
 
 
 # ---------------------------------------------------------------------------
-# Service catalog — a single free deployable (analytics) that provisions a
-# PostHog project. Paid plan (pay_as_you_go with SPT) will be re-added once
-# billing integration is complete.
+# Service catalog — free deployable (analytics) and paid plan (pay_as_you_go)
+# that provisions a PostHog project. The paid plan uses Stripe SPT billing.
 # ---------------------------------------------------------------------------
 
 ANALYTICS_SERVICE_ID = "analytics"
+PAY_AS_YOU_GO_SERVICE_ID = "pay_as_you_go"
 
 ALL_CATEGORIES: list[str] = ["analytics", "feature_flags", "ai"]
 
@@ -96,6 +96,16 @@ def _build_analytics_service(description: str) -> dict[str, Any]:
     }
 
 
+def _build_pay_as_you_go_service(description: str) -> dict[str, Any]:
+    return {
+        "id": PAY_AS_YOU_GO_SERVICE_ID,
+        "description": description,
+        "categories": ALL_CATEGORIES,
+        "pricing": {"type": "paid"},
+        "kind": "plan",
+    }
+
+
 def _fetch_services_from_billing() -> list[dict[str, Any]] | None:
     """Fetch product catalog from billing and build the service list."""
     try:
@@ -116,7 +126,7 @@ def _fetch_services_from_billing() -> list[dict[str, Any]] | None:
     ]
     description = f"PostHog — {', '.join(n for n in product_names if n).lower()}, and more."
 
-    return [_build_analytics_service(description)]
+    return [_build_analytics_service(description), _build_pay_as_you_go_service(description)]
 
 
 def _get_services() -> list[dict[str, Any]]:
@@ -139,13 +149,13 @@ def _get_services() -> list[dict[str, Any]]:
         return cached
 
     logger.warning("agentic_provisioning.services.no_cache_fallback")
-    fallback = [_build_analytics_service(_FALLBACK_DESCRIPTION)]
+    fallback = [_build_analytics_service(_FALLBACK_DESCRIPTION), _build_pay_as_you_go_service(_FALLBACK_DESCRIPTION)]
     cache.set(SERVICES_CACHE_KEY, fallback, SERVICES_CACHE_RETRY_TTL)
     cache.set(SERVICES_CACHE_EXPIRES_KEY, now + SERVICES_CACHE_RETRY_TTL, SERVICES_CACHE_RETRY_TTL)
     return fallback
 
 
-VALID_SERVICE_IDS: set[str] = {ANALYTICS_SERVICE_ID}
+VALID_SERVICE_IDS: set[str] = {ANALYTICS_SERVICE_ID, PAY_AS_YOU_GO_SERVICE_ID}
 
 
 # ---------------------------------------------------------------------------
@@ -825,6 +835,78 @@ def provisioning_rotate_credentials(request: Request, resource_id: str) -> Respo
             "status": "complete",
             "id": resource_id,
             "service_id": service_id,
+            "complete": {
+                "access_configuration": access_configuration,
+            },
+        }
+    )
+
+
+# ---------------------------------------------------------------------------
+# POST /provisioning/resources/:id/update_service
+# ---------------------------------------------------------------------------
+
+
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([])
+def provisioning_update_service(request: Request, resource_id: str) -> Response:
+    auth_error, user, access_token = _authenticate_bearer(request)
+    if auth_error:
+        return auth_error
+
+    error = verify_stripe_signature(request)
+    if error:
+        return error
+    if error := verify_api_version(request):
+        return error
+
+    scoped_teams = access_token.scoped_teams or []
+
+    try:
+        team_id = int(resource_id)
+    except (ValueError, TypeError):
+        return _error_response("invalid_resource_id", "Invalid resource ID", resource_id=resource_id)
+
+    if team_id not in scoped_teams:
+        return _error_response(
+            "forbidden", "Resource not accessible with this token", resource_id=resource_id, status=403
+        )
+
+    try:
+        team = Team.objects.get(id=team_id)
+    except Team.DoesNotExist:
+        return _error_response("not_found", "Resource not found", resource_id=resource_id, status=404)
+
+    service_id = request.data.get("service_id", "")
+    if service_id and service_id not in VALID_SERVICE_IDS:
+        _capture_provisioning_event("update_service", "error", error_code="unknown_service", team_id=team_id)
+        return _error_response("unknown_service", f"Unknown service_id: {service_id}")
+
+    resolved_service_id = service_id or cache.get(f"{RESOURCE_SERVICE_CACHE_PREFIX}{team_id}") or ANALYTICS_SERVICE_ID
+    cache.set(f"{RESOURCE_SERVICE_CACHE_PREFIX}{team_id}", resolved_service_id, timeout=None)
+
+    payment_credentials = request.data.get("payment_credentials")
+    if isinstance(payment_credentials, dict) and payment_credentials.get("type") == "stripe_payment_token":
+        spt_token = payment_credentials.get("stripe_payment_token")
+        if spt_token:
+            _activate_billing_with_spt(team, user, spt_token)
+
+    _capture_provisioning_event("update_service", "success", service_id=resolved_service_id, team_id=team_id)
+
+    region = get_instance_region() or "US"
+    host = _region_to_host(region)
+
+    access_configuration: dict[str, str] = {
+        "api_key": team.api_token,
+        "host": host,
+    }
+
+    return Response(
+        {
+            "status": "complete",
+            "id": resource_id,
+            "service_id": resolved_service_id,
             "complete": {
                 "access_configuration": access_configuration,
             },
