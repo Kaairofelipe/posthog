@@ -148,8 +148,9 @@ export const replayTriggersV2Logic = kea<replayTriggersV2LogicType>([
                 const hasUrlTriggers = (team.session_recording_url_trigger_config?.length ?? 0) > 0
                 const hasEventTriggers = (team.session_recording_event_trigger_config?.length ?? 0) > 0
                 const hasFeatureFlag = !!team.session_recording_linked_flag
-                const hasSampling =
+                const hasSampling = !!(
                     team.session_recording_sample_rate && parseFloat(team.session_recording_sample_rate) < 1
+                )
                 return hasUrlTriggers || hasEventTriggers || hasFeatureFlag || hasSampling
             },
         ],
