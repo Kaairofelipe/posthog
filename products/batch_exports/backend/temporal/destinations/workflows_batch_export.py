@@ -147,6 +147,17 @@ class WorkflowsConsumer(Consumer):
                         raise _make_exception(BadRequest, err)
                     case n if n >= 500:
                         raise _make_exception(InternalServerError, err)
+            else:
+                try:
+                    response_body = await response.json()
+                    if response_body.get("status") == "error":
+                        self.logger.warning(
+                            "Hog function execution failed",
+                            errors=response_body.get("errors", []),
+                        )
+                        self.records_failed_count += 1
+                except Exception:
+                    self.logger.warning("Failed to parse CDP API response body")
 
     async def finalize_file(self):
         """Required by consumer interface."""
