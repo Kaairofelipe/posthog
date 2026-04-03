@@ -564,7 +564,8 @@ export const workflowLogic = kea<workflowLogicType>([
         },
         loadWorkflowSuccess: async ({ originalWorkflow }) => {
             actions.resetWorkflow(originalWorkflow)
-            if (originalWorkflow.id && originalWorkflow.trigger?.type === 'batch') {
+            const triggerType = originalWorkflow.trigger?.type
+            if (originalWorkflow.id && (triggerType === 'batch' || triggerType === 'schedule')) {
                 try {
                     const schedules = await api.hogFlows.getHogFlowSchedules(originalWorkflow.id)
                     actions.setSchedules(schedules)
