@@ -788,6 +788,7 @@ class InternalHogFlowViewSet(TeamAndOrgViewSetMixin, LogEntryMixin, AppMetricsMi
                             team_id=schedule_invocation_params["team_id"],
                             hog_flow_id=schedule_invocation_params["hog_flow_id"],
                             payload={
+                                "async": True,
                                 "globals": {
                                     "event": {
                                         "uuid": str(uuid_mod.uuid4()),
