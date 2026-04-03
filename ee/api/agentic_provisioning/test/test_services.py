@@ -65,12 +65,14 @@ def _mock_cache_fresh(services):
 class TestProvisioningServices(StripeProvisioningTestBase):
     @patch("ee.api.agentic_provisioning.views.requests.get", return_value=_mock_billing_response())
     @patch("ee.api.agentic_provisioning.views.cache", new_callable=_mock_cache_empty)
-    def test_returns_single_service(self, mock_cache, mock_get):
+    def test_returns_free_and_paid_services(self, mock_cache, mock_get):
         res = self._get_signed("/api/agentic/provisioning/services")
         assert res.status_code == 200
         data = res.json()
         services = data["data"]
-        assert len(services) == 1
+        assert len(services) == 2
+        assert services[0]["id"] == "analytics"
+        assert services[1]["id"] == "pay_as_you_go"
         assert data["next_cursor"] == ""
 
     @patch("ee.api.agentic_provisioning.views.requests.get", return_value=_mock_billing_response())
