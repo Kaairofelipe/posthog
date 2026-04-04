@@ -255,15 +255,19 @@ export interface PersonBulkDeleteRequestApi {
     keep_person?: boolean
 }
 
+export type PersonBulkDeleteResponseApiErrorsItem = { [key: string]: unknown }
+
 export interface PersonBulkDeleteResponseApi {
     /** Number of persons matched by the provided IDs or distinct IDs. */
     persons_found: number
     /** Number of person records deleted from the database. 0 if keep_person was true. */
     persons_deleted: number
-    /** Whether event deletion was queued for the matched persons. */
+    /** Whether event deletion was requested for the matched persons. If a deletion was already queued for a person, it will not be duplicated. */
     events_queued_for_deletion: boolean
-    /** Whether recording deletion was queued for the matched persons. */
+    /** Whether recording deletion was requested for the matched persons. If a deletion was already queued for a person, it will not be duplicated. */
     recordings_queued_for_deletion: boolean
+    /** Persons that could not be deleted. Each entry contains 'person_uuid'. Contact support if this persists. */
+    errors?: PersonBulkDeleteResponseApiErrorsItem[]
 }
 
 export interface AsyncDeletionStatusApi {
