@@ -83,9 +83,12 @@ function TestAccountFiltersConfig(): JSX.Element {
         <div className="mb-4 flex flex-col gap-2">
             <div className="mb-4 flex flex-col gap-2">
                 <LemonBanner type="info">
-                    When filtering out internal users by person properties, like email, we recommend creating a Cohort
-                    with those properties, and then adding that cohort with a "not in" operator in your ‘Filter out
-                    internal and test users’ settings.
+                    Cohort-based filters work well for analytics queries (insights, dashboards) where they properly
+                    account for events from anonymous users who are later identified. For real-time CDP destinations,
+                    only cohorts with <strong>exclusively person property filters</strong> are supported (they get
+                    inlined automatically). Cohorts that contain behavioral filters, group properties, or have no
+                    properties defined will cause CDP destinations to error. If in doubt, use inline person property
+                    filters (e.g., "email does not contain your-domain.com") instead.
                 </LemonBanner>
                 {!!testAccountFilterWarningLabels && testAccountFilterWarningLabels.length > 0 && (
                     <LemonBanner type="warning" className="m-2">
