@@ -7,10 +7,8 @@
 category: Logs
 feature: logs
 url_prefix: /logs
+ui_apps: {}
 tools:
-    logs-query:
-        operation: logs_query_create
-        enabled: false
     logs-list-attributes:
         operation: logs_attributes_retrieve
         enabled: true
@@ -22,11 +20,12 @@ tools:
             idempotent: true
         title: List log attributes
         description: >
-            List available log attribute names for filtering. Use attribute_type
-            "log" for log-level attributes or "resource" for resource-level
-            attributes (e.g. k8s labels).
+            List available log attribute names for filtering. Use attribute_type "log" for log-level attributes or
+            "resource" for resource-level attributes (e.g. k8s labels).
         response:
-            include: [results, count]
+            include:
+                - results
+                - count
     logs-list-attribute-values:
         operation: logs_values_retrieve
         enabled: true
@@ -38,10 +37,11 @@ tools:
             idempotent: true
         title: List log attribute values
         description: >
-            List values for a specific log attribute key. Use to discover what
-            values exist for a given attribute before building filters.
+            List values for a specific log attribute key. Use to discover what values exist for a given attribute before
+            building filters.
         response:
-            include: [results]
+            include:
+                - results
     logs-explain-log-with-ai-create:
         operation: logs_explainLogWithAI_create
         enabled: false
@@ -105,24 +105,3 @@ tools:
     tasks-runs-logs-retrieve:
         operation: tasks_runs_logs_retrieve
         enabled: false
-
-# Query wrapper tool — execute LogsQuery via the query API.
-wrappers:
-    logs-query:
-        schema_ref: AssistantLogsQuery
-        enabled: true
-        scopes:
-            - logs:read
-        annotations:
-            readOnly: true
-            destructive: false
-            idempotent: true
-        title: Query logs
-        description_file: ./prompts/query-logs.md
-        property_defaults:
-            dateRange:
-                date_from: '-1h'
-            limit: 100
-        exclude_properties:
-            - response
-            - modifiers
