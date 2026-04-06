@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 import time
 import uuid
+import base64
+import hashlib
 import secrets
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
@@ -21,6 +23,7 @@ import requests
 import structlog
 import posthoganalytics
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -208,8 +211,11 @@ def account_requests(request: Request) -> Response:
         result = auth.authenticate(request)
         if result:
             _, partner = result
-    except Exception:
-        pass
+    except AuthenticationFailed as e:
+        return Response(
+            {"type": "error", "error": {"code": "unauthorized", "message": str(e)}},
+            status=401,
+        )
 
     # --- Parse request ---
     data = request.data
@@ -285,7 +291,15 @@ def account_requests(request: Request) -> Response:
 
     if existing_user:
         return _handle_existing_user(
-            request_id, existing_user, confirmation_secret, scopes, partner_account_id, region, partner
+            request_id,
+            existing_user,
+            confirmation_secret,
+            scopes,
+            partner_account_id,
+            region,
+            partner,
+            code_challenge,
+            code_challenge_method,
         )
 
     return _handle_new_user(
@@ -301,6 +315,8 @@ def _handle_existing_user(
     partner_account_id: str = "",
     region: str = "US",
     partner: ProvisioningPartner | None = None,
+    code_challenge: str = "",
+    code_challenge_method: str = "S256",
 ) -> Response:
     cache.set(
         f"{PENDING_AUTH_CACHE_PREFIX}{confirmation_secret}",
@@ -310,6 +326,8 @@ def _handle_existing_user(
             "stripe_account_id": partner_account_id,
             "partner_id": str(partner.id) if partner else "",
             "region": region,
+            "code_challenge": code_challenge,
+            "code_challenge_method": code_challenge_method,
         },
         timeout=PENDING_AUTH_TTL_SECONDS,
     )
@@ -458,6 +476,8 @@ def agentic_authorize(request: Any) -> HttpResponseBase:
                 "partner_id": pending.get("partner_id", ""),
                 "scopes": pending.get("scopes", []),
                 "region": pending.get("region", "US"),
+                "code_challenge": pending.get("code_challenge", ""),
+                "code_challenge_method": pending.get("code_challenge_method", "S256"),
             },
             timeout=AUTH_CODE_TTL_SECONDS,
         )
@@ -522,6 +542,8 @@ def agentic_authorize_confirm(request: Request) -> Response:
             "partner_id": pending.get("partner_id", ""),
             "scopes": pending.get("scopes", []),
             "region": pending.get("region", "US"),
+            "code_challenge": pending.get("code_challenge", ""),
+            "code_challenge_method": pending.get("code_challenge_method", "S256"),
         },
         timeout=AUTH_CODE_TTL_SECONDS,
     )
@@ -567,9 +589,6 @@ def oauth_token(request: Request) -> Response:
 
 
 def _exchange_authorization_code(request: Request) -> Response:
-    import base64
-    import hashlib as _hashlib
-
     code = request.data.get("code", "")
     if not code:
         _capture_provisioning_event("token_exchange", "missing_code", grant_type="authorization_code")
@@ -596,7 +615,7 @@ def _exchange_authorization_code(request: Request) -> Response:
             )
 
         computed = (
-            base64.urlsafe_b64encode(_hashlib.sha256(code_verifier.encode("ascii")).digest())
+            base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode("ascii")).digest())
             .rstrip(b"=")
             .decode("ascii")
         )
@@ -802,7 +821,7 @@ def provisioning_resources_create(request: Request) -> Response:
         "api_key": team.api_token,
         "host": host,
     }
-    if personal_api_key := _create_provisioned_pat(user, team):
+    if personal_api_key := _create_provisioned_pat(user, team, _partner_type_from_token(access_token)):
         access_configuration["personal_api_key"] = personal_api_key
 
     return Response(
@@ -883,7 +902,7 @@ def provisioning_rotate_credentials(request: Request, resource_id: str) -> Respo
         "api_key": team.api_token,
         "host": host,
     }
-    if personal_api_key := _create_provisioned_pat(user, team):
+    if personal_api_key := _create_provisioned_pat(user, team, _partner_type_from_token(access_token)):
         access_configuration["personal_api_key"] = personal_api_key
 
     return Response(
@@ -1028,6 +1047,15 @@ def deep_links(request: Request) -> Response:
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _partner_type_from_token(access_token) -> str:
+    if access_token and access_token.application:
+        try:
+            return access_token.application.provisioning_config.partner_type
+        except Exception:
+            pass
+    return ""
 
 
 def _verify_hmac_if_present(request: Request) -> Response | None:

@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-import re
 import hmac
 import time
-import hashlib
 
 from django.conf import settings
-from django.http.request import RawPostDataException
 from django.utils import timezone
 
 import structlog
@@ -14,9 +11,10 @@ from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.request import Request
 
-from posthog.exceptions_capture import capture_exception
 from posthog.models.oauth import OAuthApplication, find_oauth_access_token
 from posthog.models.provisioning_partner import ProvisioningPartner
+
+from .signature import _compute_hmac, _get_raw_body, _parse_signature_header
 
 logger = structlog.get_logger(__name__)
 
@@ -70,7 +68,8 @@ class ProvisioningAuthentication(BaseAuthentication):
         """Try each HMAC partner's signing secret to find a match."""
         partners = ProvisioningPartner.objects.filter(
             auth_method=ProvisioningPartner.AuthMethod.HMAC,
-        ).exclude(signing_secret="")
+            signing_secret__isnull=False,
+        )
 
         sig_header = request.META.get(SIGNATURE_HEADER, "")
         parsed = _parse_signature_header(sig_header)
@@ -209,36 +208,3 @@ def _is_stripe_oauth_app(app) -> bool:
     if app is None:
         return False
     return app.client_id == settings.STRIPE_POSTHOG_OAUTH_CLIENT_ID
-
-
-# --- Shared helpers ---
-
-_SIG_RE = re.compile(r"t=(\d+),v1=([0-9a-fA-F]{64})")
-
-
-def _parse_signature_header(header: str) -> tuple[str, str] | None:
-    m = _SIG_RE.search(header)
-    if not m:
-        return None
-    return m.group(1), m.group(2)
-
-
-def _compute_hmac(secret: str, timestamp_str: str, body: bytes) -> str:
-    mac = hmac.new(secret.encode(), digestmod=hashlib.sha256)
-    mac.update(f"{timestamp_str}.".encode())
-    mac.update(body)
-    return mac.digest().hex()
-
-
-def _get_raw_body(request: Request) -> bytes | None:
-    django_request = getattr(request, "_request", request)
-    if hasattr(django_request, "_body"):
-        return django_request._body
-    try:
-        return django_request.body
-    except RawPostDataException:
-        capture_exception(
-            Exception("Request body stream consumed before signature verification"),
-            {"endpoint": request.path},
-        )
-        return None
