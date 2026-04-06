@@ -21,7 +21,7 @@ export function VercelIntegrationSuffix({ integration }: { integration: Integrat
     const isConnectable = integration.config?.type === 'connectable'
     const envMapping: EnvMapping | undefined = integration.config?.environment_mapping
 
-    if (!isConnectable || !envMapping) {
+    if (!isConnectable) {
         if (!accountUrl) {
             return <></>
         }
@@ -38,7 +38,8 @@ export function VercelIntegrationSuffix({ integration }: { integration: Integrat
         )
     }
 
-    return <VercelEnvMappingEditor integration={integration} envMapping={envMapping} />
+    const effectiveMapping = envMapping || { production: null, preview: null, development: null }
+    return <VercelEnvMappingEditor integration={integration} envMapping={effectiveMapping} />
 }
 
 function VercelEnvMappingEditor({

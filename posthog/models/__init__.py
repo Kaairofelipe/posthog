@@ -94,6 +94,7 @@ from .user_scene_personalisation import UserScenePersonalisation
 from .user_home_settings import UserHomeSettings
 from .web_analytics_filter_preset import WebAnalyticsFilterPreset
 from .oauth import OAuthAccessToken, OAuthApplication, OAuthGrant, OAuthIDToken, OAuthRefreshToken
+from .provisioning_partner import ProvisioningPartner
 
 from ..approvals.models import Approval, ApprovalPolicy, ChangeRequest
 
@@ -177,6 +178,7 @@ __all__ = [
     "OAuthGrant",
     "OAuthIDToken",
     "OAuthRefreshToken",
+    "ProvisioningPartner",
     "Person",
     "PersonDistinctId",
     "PersonalAPIKey",
