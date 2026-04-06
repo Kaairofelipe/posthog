@@ -10,7 +10,7 @@ import posthog.helpers.encrypted_fields
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("posthog", "1083_alter_integration_kind"),
+        ("posthog", "1084_ducklake_add_organization_fk"),
     ]
 
     operations = [
