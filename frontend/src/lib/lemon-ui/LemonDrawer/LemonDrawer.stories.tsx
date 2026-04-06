@@ -88,6 +88,40 @@ export const CustomWidth: Story = {
     },
 }
 
+export const Resizable: Story = {
+    render: () => {
+        const [isOpen, setIsOpen] = useState(false)
+        return (
+            <>
+                <LemonButton type="primary" onClick={() => setIsOpen(true)}>
+                    Open resizable drawer
+                </LemonButton>
+                <LemonDrawer
+                    isOpen={isOpen}
+                    onClose={() => setIsOpen(false)}
+                    title="Resizable drawer"
+                    description="Drag the left edge to resize"
+                    resizable
+                    width="40rem"
+                    footer={
+                        <>
+                            <LemonButton type="secondary" onClick={() => setIsOpen(false)}>
+                                Cancel
+                            </LemonButton>
+                            <LemonButton type="primary">Save</LemonButton>
+                        </>
+                    }
+                >
+                    <p>
+                        This drawer can be resized by dragging the left edge. You can also use the arrow keys when the
+                        resize handle is focused.
+                    </p>
+                </LemonDrawer>
+            </>
+        )
+    },
+}
+
 export const WithCustomContent: Story = {
     render: () => {
         const [isOpen, setIsOpen] = useState(false)
