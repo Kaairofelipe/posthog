@@ -20,6 +20,8 @@ import {
     FunnelExclusionSteps,
     FunnelsFilterLegacy,
     LifecycleFilterLegacy,
+    type LogsOrderBy,
+    type LogSeverityLevel,
     MultipleBreakdownType,
     Node,
     NodeKind,
@@ -1237,4 +1239,51 @@ export interface AssistantErrorTrackingQuery {
     volumeResolution?: integer
     limit?: integer
     offset?: integer
+}
+
+// TRICKY: Keep this property as enum to avoid converting to a string.
+export enum AssistantLogPropertyFilterType {
+    log = PropertyFilterType.Log,
+    log_attribute = PropertyFilterType.LogAttribute,
+    log_resource_attribute = PropertyFilterType.LogResourceAttribute,
+}
+
+export type AssistantLogPropertyFilter = AssistantBasePropertyFilter & {
+    /**
+     * "log" filters the log body/message. "log_attribute" filters log-level
+     * attributes. "log_resource_attribute" filters resource-level attributes
+     * (e.g. k8s labels).
+     */
+    type: AssistantLogPropertyFilterType
+    /**
+     * The attribute key to filter on. For type "log", use "message" to filter
+     * the log body. For "log_attribute", use the attribute key (e.g.
+     * "k8s.container.name"). For "log_resource_attribute", use resource-level
+     * attributes.
+     */
+    key: string
+}
+
+export interface AssistantLogsQuery {
+    kind: NodeKind.LogsQuery
+    /** Date range for the query. */
+    dateRange?: DateRange
+    /** Filter by severity levels. */
+    severityLevels?: LogSeverityLevel[]
+    /** Filter by service names. */
+    serviceNames?: string[]
+    /** Order results by timestamp. */
+    orderBy?: LogsOrderBy
+    /** Full-text search term to filter log bodies. */
+    searchTerm?: string
+    /**
+     * Property filters for the query.
+     *
+     * @default []
+     */
+    filterGroup?: AssistantLogPropertyFilter[]
+    /** Maximum number of results (1-1000). */
+    limit?: integer
+    /** Cursor for pagination (from previous response nextCursor). */
+    after?: string
 }

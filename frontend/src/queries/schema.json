@@ -2136,6 +2136,178 @@
                 }
             ]
         },
+        "AssistantLogPropertyFilter": {
+            "anyOf": [
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "key": {
+                            "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\", use the attribute key (e.g. \"k8s.container.name\"). For \"log_resource_attribute\", use resource-level attributes.",
+                            "type": "string"
+                        },
+                        "operator": {
+                            "$ref": "#/definitions/AssistantStringOrBooleanValuePropertyFilterOperator",
+                            "description": "`icontains` - case insensitive contains. `not_icontains` - case insensitive does not contain. `regex` - matches the regex pattern. `not_regex` - does not match the regex pattern."
+                        },
+                        "type": {
+                            "$ref": "#/definitions/AssistantLogPropertyFilterType",
+                            "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels)."
+                        },
+                        "value": {
+                            "description": "Only use property values from the plan. If the operator is `regex` or `not_regex`, the value must be a valid ClickHouse regex pattern to match against. Otherwise, the value must be a substring that will be matched against the property value. Use the string values `true` or `false` for boolean properties.",
+                            "type": "string"
+                        }
+                    },
+                    "required": ["key", "operator", "type", "value"],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "key": {
+                            "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\", use the attribute key (e.g. \"k8s.container.name\"). For \"log_resource_attribute\", use resource-level attributes.",
+                            "type": "string"
+                        },
+                        "operator": {
+                            "$ref": "#/definitions/AssistantNumericValuePropertyFilterOperator"
+                        },
+                        "type": {
+                            "$ref": "#/definitions/AssistantLogPropertyFilterType",
+                            "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels)."
+                        },
+                        "value": {
+                            "type": "number"
+                        }
+                    },
+                    "required": ["key", "operator", "type", "value"],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "key": {
+                            "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\", use the attribute key (e.g. \"k8s.container.name\"). For \"log_resource_attribute\", use resource-level attributes.",
+                            "type": "string"
+                        },
+                        "operator": {
+                            "$ref": "#/definitions/AssistantArrayPropertyFilterOperator",
+                            "description": "`exact` - exact match of any of the values. `is_not` - does not match any of the values."
+                        },
+                        "type": {
+                            "$ref": "#/definitions/AssistantLogPropertyFilterType",
+                            "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels)."
+                        },
+                        "value": {
+                            "description": "Only use property values from the plan. Always use strings as values. If you have a number, convert it to a string first. If you have a boolean, convert it to a string \"true\" or \"false\".",
+                            "items": {
+                                "type": "string"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "required": ["key", "operator", "type", "value"],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "key": {
+                            "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\", use the attribute key (e.g. \"k8s.container.name\"). For \"log_resource_attribute\", use resource-level attributes.",
+                            "type": "string"
+                        },
+                        "operator": {
+                            "$ref": "#/definitions/AssistantDateTimePropertyFilterOperator"
+                        },
+                        "type": {
+                            "$ref": "#/definitions/AssistantLogPropertyFilterType",
+                            "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels)."
+                        },
+                        "value": {
+                            "description": "Value must be a date in ISO 8601 format.",
+                            "type": "string"
+                        }
+                    },
+                    "required": ["key", "operator", "type", "value"],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "key": {
+                            "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\", use the attribute key (e.g. \"k8s.container.name\"). For \"log_resource_attribute\", use resource-level attributes.",
+                            "type": "string"
+                        },
+                        "operator": {
+                            "$ref": "#/definitions/AssistantSetPropertyFilterOperator",
+                            "description": "`is_set` - the property has any value. `is_not_set` - the property doesn't have a value or wasn't collected."
+                        },
+                        "type": {
+                            "$ref": "#/definitions/AssistantLogPropertyFilterType",
+                            "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels)."
+                        }
+                    },
+                    "required": ["key", "operator", "type"],
+                    "type": "object"
+                }
+            ]
+        },
+        "AssistantLogPropertyFilterType": {
+            "enum": ["log", "log_attribute", "log_resource_attribute"],
+            "type": "string"
+        },
+        "AssistantLogsQuery": {
+            "additionalProperties": false,
+            "properties": {
+                "after": {
+                    "description": "Cursor for pagination (from previous response nextCursor).",
+                    "type": "string"
+                },
+                "dateRange": {
+                    "$ref": "#/definitions/DateRange",
+                    "description": "Date range for the query."
+                },
+                "filterGroup": {
+                    "default": [],
+                    "description": "Property filters for the query.",
+                    "items": {
+                        "$ref": "#/definitions/AssistantLogPropertyFilter"
+                    },
+                    "type": "array"
+                },
+                "kind": {
+                    "const": "LogsQuery",
+                    "type": "string"
+                },
+                "limit": {
+                    "$ref": "#/definitions/integer",
+                    "description": "Maximum number of results (1-1000)."
+                },
+                "orderBy": {
+                    "$ref": "#/definitions/LogsOrderBy",
+                    "description": "Order results by timestamp."
+                },
+                "searchTerm": {
+                    "description": "Full-text search term to filter log bodies.",
+                    "type": "string"
+                },
+                "serviceNames": {
+                    "description": "Filter by service names.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "severityLevels": {
+                    "description": "Filter by severity levels.",
+                    "items": {
+                        "$ref": "#/definitions/LogSeverityLevel"
+                    },
+                    "type": "array"
+                }
+            },
+            "required": ["kind"],
+            "type": "object"
+        },
         "AssistantMessage": {
             "additionalProperties": false,
             "properties": {

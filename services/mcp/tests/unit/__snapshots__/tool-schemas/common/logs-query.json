@@ -2,104 +2,207 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "properties": {
         "after": {
-            "description": "Cursor for pagination (from previous response nextCursor)",
+            "description": "Cursor for pagination (from previous response nextCursor).",
             "type": "string"
         },
-        "dateFrom": {
-            "description": "Start of date range (ISO 8601 format, e.g., \"2024-01-01T00:00:00Z\")",
-            "type": "string"
+        "dateRange": {
+            "default": {
+                "date_from": "-1h"
+            },
+            "description": "Date range for the query.",
+            "properties": {
+                "date_from": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Start of the date range. Accepts ISO 8601 timestamps (e.g., 2024-01-15T00:00:00Z) or relative formats: -7d (7 days ago), -2w (2 weeks ago), -1m (1 month ago),\n-1h (1 hour ago), -1mStart (start of last month), -1yStart (start of last year)."
+                },
+                "date_to": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "End of the date range. Same format as date_from. Omit or null for \"now\"."
+                },
+                "explicitDate": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "default": false,
+                    "description": "Whether the date_from and date_to should be used verbatim. Disables rounding to the start and end of period."
+                }
+            },
+            "type": "object"
         },
-        "dateTo": {
-            "description": "End of date range (ISO 8601 format, e.g., \"2024-01-02T00:00:00Z\")",
-            "type": "string"
-        },
-        "filters": {
-            "description": "Structured attribute filters. Each filter targets a log field or attribute. Combined with AND by default (use filtersType to change).",
+        "filterGroup": {
+            "default": [],
+            "description": "Property filters for the query.",
             "items": {
-                "properties": {
-                    "key": {
-                        "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\" or \"log_resource_attribute\", use the attribute key (e.g. \"k8s.container.name\").",
-                        "type": "string"
-                    },
-                    "operator": {
-                        "description": "Comparison operator",
-                        "enum": [
-                            "exact",
-                            "is_not",
-                            "icontains",
-                            "not_icontains",
-                            "regex",
-                            "not_regex",
-                            "is_set",
-                            "is_not_set",
-                            "gt",
-                            "gte",
-                            "lt",
-                            "lte",
-                            "in",
-                            "not_in"
-                        ],
-                        "type": "string"
-                    },
-                    "type": {
-                        "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels).",
-                        "enum": ["log", "log_attribute", "log_resource_attribute"],
-                        "type": "string"
-                    },
-                    "value": {
-                        "anyOf": [
-                            {
+                "anyOf": [
+                    {
+                        "properties": {
+                            "key": {
+                                "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\", use the attribute key (e.g. \"k8s.container.name\"). For \"log_resource_attribute\", use resource-level attributes.",
                                 "type": "string"
                             },
-                            {
-                                "type": "number"
+                            "operator": {
+                                "description": "`icontains` - case insensitive contains. `not_icontains` - case insensitive does not contain. `regex` - matches the regex pattern. `not_regex` - does not match the regex pattern.",
+                                "enum": ["exact", "is_not", "icontains", "not_icontains", "regex", "not_regex"],
+                                "type": "string"
                             },
-                            {
+                            "type": {
+                                "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels).",
+                                "enum": ["log", "log_attribute", "log_resource_attribute"],
+                                "type": "string"
+                            },
+                            "value": {
+                                "description": "Only use property values from the plan. If the operator is `regex` or `not_regex`, the value must be a valid ClickHouse regex pattern to match against. Otherwise, the value must be a substring that will be matched against the property value. Use the string values `true` or `false` for boolean properties.",
+                                "type": "string"
+                            }
+                        },
+                        "required": ["key", "operator", "type", "value"],
+                        "type": "object"
+                    },
+                    {
+                        "properties": {
+                            "key": {
+                                "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\", use the attribute key (e.g. \"k8s.container.name\"). For \"log_resource_attribute\", use resource-level attributes.",
+                                "type": "string"
+                            },
+                            "operator": {
+                                "enum": ["exact", "gt", "lt"],
+                                "type": "string"
+                            },
+                            "type": {
+                                "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels).",
+                                "enum": ["log", "log_attribute", "log_resource_attribute"],
+                                "type": "string"
+                            },
+                            "value": {
+                                "type": "number"
+                            }
+                        },
+                        "required": ["key", "operator", "type", "value"],
+                        "type": "object"
+                    },
+                    {
+                        "properties": {
+                            "key": {
+                                "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\", use the attribute key (e.g. \"k8s.container.name\"). For \"log_resource_attribute\", use resource-level attributes.",
+                                "type": "string"
+                            },
+                            "operator": {
+                                "description": "`exact` - exact match of any of the values. `is_not` - does not match any of the values.",
+                                "enum": ["exact", "is_not"],
+                                "type": "string"
+                            },
+                            "type": {
+                                "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels).",
+                                "enum": ["log", "log_attribute", "log_resource_attribute"],
+                                "type": "string"
+                            },
+                            "value": {
+                                "description": "Only use property values from the plan. Always use strings as values. If you have a number, convert it to a string first. If you have a boolean, convert it to a string \"true\" or \"false\".",
                                 "items": {
                                     "type": "string"
                                 },
                                 "type": "array"
-                            },
-                            {
-                                "items": {
-                                    "type": "number"
-                                },
-                                "type": "array"
                             }
-                        ],
-                        "description": "Value to compare against. Omit for is_set/is_not_set operators."
+                        },
+                        "required": ["key", "operator", "type", "value"],
+                        "type": "object"
+                    },
+                    {
+                        "properties": {
+                            "key": {
+                                "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\", use the attribute key (e.g. \"k8s.container.name\"). For \"log_resource_attribute\", use resource-level attributes.",
+                                "type": "string"
+                            },
+                            "operator": {
+                                "enum": ["is_date_exact", "is_date_before", "is_date_after"],
+                                "type": "string"
+                            },
+                            "type": {
+                                "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels).",
+                                "enum": ["log", "log_attribute", "log_resource_attribute"],
+                                "type": "string"
+                            },
+                            "value": {
+                                "description": "Value must be a date in ISO 8601 format.",
+                                "type": "string"
+                            }
+                        },
+                        "required": ["key", "operator", "type", "value"],
+                        "type": "object"
+                    },
+                    {
+                        "properties": {
+                            "key": {
+                                "description": "The attribute key to filter on. For type \"log\", use \"message\" to filter the log body. For \"log_attribute\", use the attribute key (e.g. \"k8s.container.name\"). For \"log_resource_attribute\", use resource-level attributes.",
+                                "type": "string"
+                            },
+                            "operator": {
+                                "description": "`is_set` - the property has any value. `is_not_set` - the property doesn't have a value or wasn't collected.",
+                                "enum": ["is_set", "is_not_set"],
+                                "type": "string"
+                            },
+                            "type": {
+                                "description": "\"log\" filters the log body/message. \"log_attribute\" filters log-level attributes. \"log_resource_attribute\" filters resource-level attributes (e.g. k8s labels).",
+                                "enum": ["log", "log_attribute", "log_resource_attribute"],
+                                "type": "string"
+                            }
+                        },
+                        "required": ["key", "operator", "type"],
+                        "type": "object"
                     }
-                },
-                "required": ["key", "type", "operator"],
-                "type": "object"
+                ]
             },
             "type": "array"
         },
-        "filtersType": {
-            "description": "Logical operator to combine filters (default: AND)",
-            "enum": ["AND", "OR"],
+        "kind": {
+            "const": "LogsQuery",
+            "default": "LogsQuery",
             "type": "string"
         },
         "limit": {
-            "description": "Maximum number of results (1-1000, default: 100)",
-            "maximum": 1000,
-            "minimum": 1,
+            "default": 100,
+            "description": "Maximum number of results (1-1000).",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
             "type": "integer"
         },
         "orderBy": {
-            "description": "Order results by timestamp (default: latest)",
+            "description": "Order results by timestamp.",
             "enum": ["latest", "earliest"],
             "type": "string"
         },
+        "searchTerm": {
+            "description": "Full-text search term to filter log bodies.",
+            "type": "string"
+        },
         "serviceNames": {
-            "description": "Filter by service names",
+            "description": "Filter by service names.",
             "items": {
                 "type": "string"
             },
             "type": "array"
         },
         "severityLevels": {
-            "description": "Filter by severity levels (trace, debug, info, warn, error, fatal)",
+            "description": "Filter by severity levels.",
             "items": {
                 "enum": ["trace", "debug", "info", "warn", "error", "fatal"],
                 "type": "string"
@@ -107,6 +210,5 @@
             "type": "array"
         }
     },
-    "required": ["dateFrom", "dateTo"],
     "type": "object"
 }
