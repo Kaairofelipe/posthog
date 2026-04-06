@@ -1098,13 +1098,15 @@ def _authenticate_bearer(request: Request) -> tuple[Response | None, Any, Any]:
     if access_token.expires and access_token.expires < timezone.now():
         return (_error_response("unauthorized", "Access token expired", status=401), None, None)
 
-    # Check if token belongs to any provisioning partner's app
+    # Check if token belongs to any active provisioning partner's app
     if access_token.application:
         from posthog.models.provisioning_partner import ProvisioningPartner
 
         try:
-            _ = access_token.application.provisioning_config
-            return None, access_token.user, access_token
+            partner = access_token.application.provisioning_config
+            if partner.is_active:
+                return None, access_token.user, access_token
+            return (_error_response("unauthorized", "Partner is deactivated", status=401), None, None)
         except ProvisioningPartner.DoesNotExist:
             pass
 

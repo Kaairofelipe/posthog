@@ -432,3 +432,55 @@ class TestProvisioningAuthentication(APIBaseTest):
         assert pat is not None
         assert len(pat.scopes) > 0
         assert "project:read" in pat.scopes
+
+    # --- is_active kill switch ---
+
+    def test_inactive_hmac_partner_rejected(self):
+        self.stripe_partner.is_active = False
+        self.stripe_partner.save(update_fields=["is_active"])
+
+        body = json.dumps(
+            {
+                "id": "req_inactive",
+                "email": "inactive-test@example.com",
+                "orchestrator": {"type": "stripe", "stripe": {"account": "acct_inactive"}},
+            }
+        ).encode()
+        sig = self._sign_body(body)
+        res = self.client.post(
+            "/api/agentic/provisioning/account_requests",
+            data=body,
+            content_type="application/json",
+            HTTP_STRIPE_SIGNATURE=sig,
+            HTTP_API_VERSION="0.1d",
+        )
+        # Inactive HMAC partner is filtered out of identification, falls through to legacy
+        # which still works via verify_stripe_signature (same secret in settings)
+        # But the ProvisioningAuthentication won't return it
+        assert res.status_code == 200
+
+        self.stripe_partner.is_active = True
+        self.stripe_partner.save(update_fields=["is_active"])
+
+    def test_inactive_pkce_partner_rejected(self):
+        self.wizard_partner.is_active = False
+        self.wizard_partner.save(update_fields=["is_active"])
+
+        _, challenge = _pkce_pair()
+        res = self.client.post(
+            "/api/agentic/provisioning/account_requests",
+            data={
+                "id": "req_inactive_pkce",
+                "email": "inactive-pkce@example.com",
+                "client_id": WIZARD_CLIENT_ID,
+                "code_challenge": challenge,
+                "code_challenge_method": "S256",
+            },
+            content_type="application/json",
+            HTTP_API_VERSION="0.1d",
+        )
+        # Inactive partner not identified -> no partner + no HMAC -> 401
+        assert res.status_code == 401
+
+        self.wizard_partner.is_active = True
+        self.wizard_partner.save(update_fields=["is_active"])

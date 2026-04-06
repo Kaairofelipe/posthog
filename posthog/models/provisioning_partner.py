@@ -28,6 +28,7 @@ class ProvisioningPartner(UUIDModel):
     partner_type = models.CharField(max_length=50, blank=True, default="")
 
     skip_user_consent = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
     can_create_accounts = models.BooleanField(default=False)
     can_provision_resources = models.BooleanField(default=True)
 

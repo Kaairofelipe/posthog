@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import hmac
 import time
+import uuid
 
 from django.conf import settings
 from django.utils import timezone
 
+import posthoganalytics
 import structlog
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
@@ -36,14 +38,25 @@ class ProvisioningAuthentication(BaseAuthentication):
         if partner is None:
             return None
 
-        if partner.auth_method == ProvisioningPartner.AuthMethod.HMAC:
-            user = self._verify_hmac(request, partner)
-            return (user, partner)
-        elif partner.auth_method == ProvisioningPartner.AuthMethod.BEARER:
-            user = self._verify_bearer(request, partner)
-            return (user, partner)
-        elif partner.auth_method == ProvisioningPartner.AuthMethod.PKCE:
-            return self._verify_pkce(request, partner)
+        if not partner.is_active:
+            _capture_auth_event(partner, "inactive_partner", endpoint=request.path)
+            raise AuthenticationFailed("Partner is deactivated")
+
+        try:
+            if partner.auth_method == ProvisioningPartner.AuthMethod.HMAC:
+                user = self._verify_hmac(request, partner)
+                _capture_auth_event(partner, "success", endpoint=request.path)
+                return (user, partner)
+            elif partner.auth_method == ProvisioningPartner.AuthMethod.BEARER:
+                user = self._verify_bearer(request, partner)
+                _capture_auth_event(partner, "success", endpoint=request.path)
+                return (user, partner)
+            elif partner.auth_method == ProvisioningPartner.AuthMethod.PKCE:
+                _capture_auth_event(partner, "success", endpoint=request.path)
+                return self._verify_pkce(request, partner)
+        except AuthenticationFailed:
+            _capture_auth_event(partner, "verification_failed", endpoint=request.path)
+            raise
 
         return None
 
@@ -69,6 +82,7 @@ class ProvisioningAuthentication(BaseAuthentication):
         partners = ProvisioningPartner.objects.filter(
             auth_method=ProvisioningPartner.AuthMethod.HMAC,
             signing_secret__isnull=False,
+            is_active=True,
         )
 
         sig_header = request.META.get(SIGNATURE_HEADER, "")
@@ -108,7 +122,8 @@ class ProvisioningAuthentication(BaseAuthentication):
             return None
 
         try:
-            return app.provisioning_config
+            partner = app.provisioning_config
+            return partner if partner.is_active else None
         except ProvisioningPartner.DoesNotExist:
             return None
 
@@ -116,7 +131,8 @@ class ProvisioningAuthentication(BaseAuthentication):
         """Look up partner via client_id -> OAuthApplication -> ProvisioningPartner."""
         try:
             app = OAuthApplication.objects.get(client_id=client_id)
-            return app.provisioning_config
+            partner = app.provisioning_config
+            return partner if partner.is_active else None
         except (OAuthApplication.DoesNotExist, ProvisioningPartner.DoesNotExist):
             return None
 
@@ -176,6 +192,20 @@ class ProvisioningAuthentication(BaseAuthentication):
         Returns (None, partner) since there's no authenticated user at this stage.
         """
         return (None, partner)
+
+
+def _capture_auth_event(partner: ProvisioningPartner, outcome: str, **extra: object) -> None:
+    posthoganalytics.capture(
+        "agentic_provisioning auth",
+        distinct_id=f"agentic_provisioning_{uuid.uuid4().hex[:16]}",
+        properties={
+            "outcome": outcome,
+            "partner_type": partner.partner_type,
+            "auth_method": partner.auth_method,
+            "partner_id": str(partner.id),
+            **extra,
+        },
+    )
 
 
 # --- Legacy auth (kept for backward compatibility) ---
