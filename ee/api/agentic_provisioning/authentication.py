@@ -7,8 +7,8 @@ import uuid
 from django.conf import settings
 from django.utils import timezone
 
-import posthoganalytics
 import structlog
+import posthoganalytics
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.request import Request
