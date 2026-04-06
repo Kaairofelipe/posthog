@@ -4457,9 +4457,9 @@ snapshots:
     scenes-app-insights-side-panel-actions--saved-data-visualization--light:
         hash: v1.k794b7964.94c9c990c3bda5e71f56590278a00379c7562728e5499844c05d6fd658df9921.BSPP9thYNqH5JiQ3Fq7Kn7FkDZvorSmXJ8NXA7p7SUY
     scenes-app-insights-side-panel-actions--saved-hog-ql-data-table--dark:
-        hash: v1.k794b7964.a4cc90bbfe34666c5070a490ae38e8fa388dee5319e3068183747a00f46efc8f.F_FJMPm1fMP6OC2G0WnYc_1mJa6wQakZljWWWxnqMTg
+        hash: v1.k794b7964.06ab03b44f26cd095e8b8cfb01e5cc6ec0601edc749265fc2ce7f985e7e30ecc.Aa2FTFJ587ghQQgGQjss2MF2MhQClBznLKO_2UFxy_s
     scenes-app-insights-side-panel-actions--saved-hog-ql-data-table--light:
-        hash: v1.k794b7964.da2837e7df8fc3037055bb37867b749c4c02645c4163fd6c61905ed9b2395109.MBTCidsofSJyAnhy0byNthyKzRTFdaSeLM7s1G3W6Uc
+        hash: v1.k794b7964.74ca423419a217fcb5d142bd74a9d59cdc2f19ee5ffff7e0a7fa5d3f84c38870.4TWxobQlAsReJPp0kT53WX7I9VbGkFxvujVbl9f-2LM
     scenes-app-insights-side-panel-actions--saved-trends-insight--dark:
         hash: v1.k794b7964.04737447379ba31e82ddf6f3724d884ffe41e9ada2256da3434e250a5db7ff42.ePRs5lnCXAyCVL7Pf4akfcescUkSR3_I4JX0g8X1b4g
     scenes-app-insights-side-panel-actions--saved-trends-insight--light:
@@ -5485,9 +5485,9 @@ snapshots:
     scenes-app-settings-environment--settings-environment-privacy--light:
         hash: v1.k794b7964.96a04de1cef6620e58248f879bc22030f4d70148756436d46e9c2b9fb5a012f9.xmMoEZ3e2PnR4ajOLtLYFp0nOYbVEXhV7XOcW37Lj5w
     scenes-app-settings-environment--settings-environment-product-analytics--dark:
-        hash: v1.k794b7964.96c99711de5c88fbbd8d2df160e998cc7ccb8e3f7f3d7874ca989d08c3d91452.IvS77p_sLTs4OVi1kk0s_a9AT83bkMW81WjJdQIWERo
+        hash: v1.k794b7964.6e436539da5c381924a20fcaac95f1e5f8a6c174128469bfe50fc4f3af5ea467.zkt0JEJEZny2eveOXWvVRiqV3T78vQs29aqfV9lZLHY
     scenes-app-settings-environment--settings-environment-product-analytics--light:
-        hash: v1.k794b7964.46551b2f98dd4cc3c4ea37b15e922bdf192428c0636f11c2d8ac8e6ea1b183b9.InY5w78UnDqn13HAbork-taDr1GTOvoxDZPHF7hMvY0
+        hash: v1.k794b7964.2782683d391ae1bb3fe26459f0c34327d9fe6e974cb78cf5d11fc98247531028.XBVrH29DyuwQJP5JpZDxBYIykOuD13m6EM2ctiQCuG8
     scenes-app-settings-environment--settings-environment-replay--dark:
         hash: v1.k794b7964.898ca9be78231cb0ccd01c80e40be3ca745b080efd33b2c09903e14f9a5868ae.7v4_Ub3ZddrjWqkxcrQW1QXmmzQ5Y5GmYyI0JnujtKo
     scenes-app-settings-environment--settings-environment-replay--light:
@@ -5557,9 +5557,9 @@ snapshots:
     scenes-app-settings-project--settings-project-integrations--light:
         hash: v1.k794b7964.6ab99738ffb6a7e6618abdbd77924a9fe7f4b36768e4657229d77b3610a3d93d.cydinw3BQHhAZ-aXeNAMwHMK1xCuHCcMXdwO9JsJFfA
     scenes-app-settings-project--settings-project-product-analytics--dark:
-        hash: v1.k794b7964.96c99711de5c88fbbd8d2df160e998cc7ccb8e3f7f3d7874ca989d08c3d91452.tNMzHSG78mA89RDbiirnrj3-i1VeCXaZicdoT3GPeVY
+        hash: v1.k794b7964.6e436539da5c381924a20fcaac95f1e5f8a6c174128469bfe50fc4f3af5ea467._U5rr9NFzX0fEu2TUOkkuAuPz2snsTBCeF8-5XQv9pM
     scenes-app-settings-project--settings-project-product-analytics--light:
-        hash: v1.k794b7964.46551b2f98dd4cc3c4ea37b15e922bdf192428c0636f11c2d8ac8e6ea1b183b9.PSMqZX-iGOEpJBMWQHzfPPijhwv9EXVV2JBARof9K-c
+        hash: v1.k794b7964.2782683d391ae1bb3fe26459f0c34327d9fe6e974cb78cf5d11fc98247531028.Ch9atP2cfW8XHUJpLx9uCtZexOkYN-SWeWhmoTjzw3g
     scenes-app-settings-project--settings-project-replay--dark:
         hash: v1.k794b7964.898ca9be78231cb0ccd01c80e40be3ca745b080efd33b2c09903e14f9a5868ae.VBygY3T6lqJv_QE3x4IQGvADeHT9SOilSGc9vJczJ5U
     scenes-app-settings-project--settings-project-replay--light:
