@@ -5761,6 +5761,7 @@ export namespace Schemas {
     /**
      * * `Cancelled` - Cancelled
     * `Completed` - Completed
+    * `CompletedWithFailures` - Completed With Failures
     * `ContinuedAsNew` - Continued As New
     * `Failed` - Failed
     * `FailedRetryable` - Failed Retryable
@@ -5776,6 +5777,7 @@ export namespace Schemas {
     export const BatchExportRunStatusEnum = {
       Cancelled: 'Cancelled',
       Completed: 'Completed',
+      CompletedWithFailures: 'CompletedWithFailures',
       ContinuedAsNew: 'ContinuedAsNew',
       Failed: 'Failed',
       FailedRetryable: 'FailedRetryable',
@@ -5795,6 +5797,7 @@ export namespace Schemas {
 
     * `Cancelled` - Cancelled
     * `Completed` - Completed
+    * `CompletedWithFailures` - Completed With Failures
     * `ContinuedAsNew` - Continued As New
     * `Failed` - Failed
     * `FailedRetryable` - Failed Retryable
@@ -5811,6 +5814,13 @@ export namespace Schemas {
        * @nullable
        */
       records_completed?: number | null;
+      /**
+       * The number of records that failed downstream processing (e.g. hog function execution errors).
+       * @minimum -2147483648
+       * @maximum 2147483647
+       * @nullable
+       */
+      records_failed?: number | null;
       /**
        * The latest error that occurred during this run.
        * @nullable
