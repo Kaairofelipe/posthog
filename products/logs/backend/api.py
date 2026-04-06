@@ -6,8 +6,9 @@ import datetime as dt
 from django.core.cache import cache
 from django.utils import timezone
 
+from drf_spectacular.utils import extend_schema
 from pydantic import ValidationError
-from rest_framework import status, viewsets
+from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ParseError
 from rest_framework.request import Request
@@ -46,9 +47,37 @@ __all__ = ["LogsViewSet", "LogExplainViewSet", "LogsAlertViewSet", "LogsViewView
 LOGS_MAX_EXPORT_ROWS = 10_000
 
 
+# Serializers below are used exclusively for OpenAPI spec generation via
+# drf-spectacular. They are NOT used for request validation — the existing
+# manual parsing in LogsViewSet is unchanged.
+
+
+class _LogsAttributesQuerySerializer(serializers.Serializer):
+    search = serializers.CharField(required=False, help_text="Search filter for attribute names")
+    attribute_type = serializers.ChoiceField(
+        choices=["log", "resource"],
+        required=False,
+        help_text='Type of attributes: "log" for log attributes, "resource" for resource attributes',
+    )
+    limit = serializers.IntegerField(required=False, help_text="Max results (default: 100)")
+    offset = serializers.IntegerField(required=False, help_text="Pagination offset (default: 0)")
+
+
+class _LogsValuesQuerySerializer(serializers.Serializer):
+    key = serializers.CharField(help_text="The attribute key to get values for")
+    attribute_type = serializers.ChoiceField(
+        choices=["log", "resource"],
+        required=False,
+        help_text='Type of attribute: "log" or "resource"',
+    )
+    value = serializers.CharField(required=False, help_text="Search filter for attribute values")
+
+
+@extend_schema(tags=["logs"])
 class LogsViewSet(TeamAndOrgViewSetMixin, PydanticModelMixin, viewsets.ViewSet):
     scope_object = "logs"
 
+    @extend_schema(exclude=True)
     @action(detail=False, methods=["POST"], required_scopes=["logs:read"])
     def query(self, request: Request, *args, **kwargs) -> Response:
         query_data = request.data.get("query", None)
@@ -253,6 +282,7 @@ class LogsViewSet(TeamAndOrgViewSetMixin, PydanticModelMixin, viewsets.ViewSet):
             status=200,
         )
 
+    @extend_schema(exclude=True)
     @action(detail=False, methods=["POST"], required_scopes=["logs:read"])
     def sparkline(self, request: Request, *args, **kwargs) -> Response:
         query_data = request.data.get("query", {})
@@ -290,6 +320,7 @@ class LogsViewSet(TeamAndOrgViewSetMixin, PydanticModelMixin, viewsets.ViewSet):
 
         return Response(response.results, status=status.HTTP_200_OK)
 
+    @extend_schema(exclude=True)
     @action(detail=False, methods=["POST"], required_scopes=["logs:read"])
     def services(self, request: Request, *args, **kwargs) -> Response:
         query_data = request.data.get("query", {})
@@ -330,6 +361,7 @@ class LogsViewSet(TeamAndOrgViewSetMixin, PydanticModelMixin, viewsets.ViewSet):
 
         return Response(response.results, status=status.HTTP_200_OK)
 
+    @extend_schema(parameters=[_LogsAttributesQuerySerializer])
     @action(detail=False, methods=["GET"], required_scopes=["logs:read"])
     def attributes(self, request: Request, *args, **kwargs) -> Response:
         search = request.GET.get("search", "")
@@ -382,6 +414,7 @@ class LogsViewSet(TeamAndOrgViewSetMixin, PydanticModelMixin, viewsets.ViewSet):
         result = runner.calculate()
         return Response({"results": result.results, "count": result.count}, status=status.HTTP_200_OK)
 
+    @extend_schema(parameters=[_LogsValuesQuerySerializer])
     @action(detail=False, methods=["GET"], required_scopes=["logs:read"])
     def values(self, request: Request, *args, **kwargs) -> Response:
         search = request.GET.get("value", "")
@@ -442,6 +475,7 @@ class LogsViewSet(TeamAndOrgViewSetMixin, PydanticModelMixin, viewsets.ViewSet):
             status=status.HTTP_200_OK,
         )
 
+    @extend_schema(exclude=True)
     @action(detail=False, methods=["GET"], required_scopes=["logs:read"])
     def has_logs(self, request: Request, *args, **kwargs) -> Response:
         cache_key = f"team:{self.team.id}:has_logs"
@@ -473,6 +507,7 @@ class LogsViewSet(TeamAndOrgViewSetMixin, PydanticModelMixin, viewsets.ViewSet):
 
         return Response({"hasLogs": has_logs}, status=status.HTTP_200_OK)
 
+    @extend_schema(exclude=True)
     @action(detail=False, methods=["POST"], required_scopes=["logs:read"])
     def export(self, request: Request, *args, **kwargs) -> Response:
         query_data = request.data.get("query", None)

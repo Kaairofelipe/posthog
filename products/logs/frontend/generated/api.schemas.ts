@@ -345,6 +345,67 @@ export type LogsAlertsListParams = {
     offset?: number
 }
 
+export type LogsAttributesRetrieveParams = {
+    /**
+ * Type of attributes: "log" for log attributes, "resource" for resource attributes
+
+* `log` - log
+* `resource` - resource
+ * @minLength 1
+ */
+    attribute_type?: LogsAttributesRetrieveAttributeType
+    /**
+     * Max results (default: 100)
+     */
+    limit?: number
+    /**
+     * Pagination offset (default: 0)
+     */
+    offset?: number
+    /**
+     * Search filter for attribute names
+     * @minLength 1
+     */
+    search?: string
+}
+
+export type LogsAttributesRetrieveAttributeType =
+    (typeof LogsAttributesRetrieveAttributeType)[keyof typeof LogsAttributesRetrieveAttributeType]
+
+export const LogsAttributesRetrieveAttributeType = {
+    Log: 'log',
+    Resource: 'resource',
+} as const
+
+export type LogsValuesRetrieveParams = {
+    /**
+ * Type of attribute: "log" or "resource"
+
+* `log` - log
+* `resource` - resource
+ * @minLength 1
+ */
+    attribute_type?: LogsValuesRetrieveAttributeType
+    /**
+     * The attribute key to get values for
+     * @minLength 1
+     */
+    key: string
+    /**
+     * Search filter for attribute values
+     * @minLength 1
+     */
+    value?: string
+}
+
+export type LogsValuesRetrieveAttributeType =
+    (typeof LogsValuesRetrieveAttributeType)[keyof typeof LogsValuesRetrieveAttributeType]
+
+export const LogsValuesRetrieveAttributeType = {
+    Log: 'log',
+    Resource: 'resource',
+} as const
+
 export type PluginConfigsLogsListParams = {
     /**
      * Number of results to return per page.
