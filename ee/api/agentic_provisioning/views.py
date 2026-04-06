@@ -211,9 +211,9 @@ def account_requests(request: Request) -> Response:
         result = auth.authenticate(request)
         if result:
             _, partner = result
-    except AuthenticationFailed as e:
+    except AuthenticationFailed:
         return Response(
-            {"type": "error", "error": {"code": "unauthorized", "message": str(e)}},
+            {"type": "error", "error": {"code": "unauthorized", "message": "Authentication failed"}},
             status=401,
         )
 
