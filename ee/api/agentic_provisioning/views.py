@@ -376,7 +376,15 @@ def _handle_new_user(
         if existing:
             _capture_provisioning_event("account_request", "race_condition_existing_user", region=region)
             return _handle_existing_user(
-                request_id, existing, data.get("confirmation_secret", ""), scopes, partner_account_id, region, partner
+                request_id,
+                existing,
+                data.get("confirmation_secret", ""),
+                scopes,
+                partner_account_id,
+                region,
+                partner,
+                code_challenge,
+                code_challenge_method,
             )
         _capture_provisioning_event("account_request", "creation_failed", region=region)
         return Response(
