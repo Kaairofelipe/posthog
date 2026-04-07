@@ -210,13 +210,10 @@ export function computePreviewOccurrences(
         options.dtstart = dtstart
 
         const rule = new RRule(options as ConstructorParameters<typeof RRule>[0])
-
-        // Generate more occurrences than needed, then filter to future-only.
-        // We generate extra to account for past occurrences that get filtered out.
-        const all = rule.all((_, i) => i < limit + 100)
-        const now = new Date()
-        const future = all.filter((d) => d.getTime() > now.getTime())
-        return future.slice(0, limit)
+        // Generate extra when dtstart is in the past so we still have enough future occurrences
+        // after OccurrencesList filters out past ones
+        const generous = dtstart < new Date() ? limit * 50 : limit
+        return rule.all((_, i) => i < generous).slice(0, generous)
     } catch {
         return []
     }
