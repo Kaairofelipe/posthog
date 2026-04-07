@@ -174,7 +174,7 @@ describe('rrule-helpers', () => {
     })
 
     describe('computePreviewOccurrences', () => {
-        const startsAt = '2024-01-15T09:00:00'
+        const startsAt = '2030-01-15T09:00:00'
 
         it('returns 6 occurrences by default for never-ending schedule', () => {
             const state: ScheduleState = { ...DEFAULT_STATE, frequency: 'daily', endType: 'never' }
@@ -211,7 +211,7 @@ describe('rrule-helpers', () => {
             for (let i = 1; i < result.length; i++) {
                 expect(result[i].getTime()).toBeGreaterThan(result[i - 1].getTime())
             }
-            expect(result[0].getUTCFullYear()).toBe(2024)
+            expect(result[0].getUTCFullYear()).toBe(2030)
             expect(result[0].getUTCMonth()).toBe(0) // January
             expect(result[0].getUTCDate()).toBe(15)
         })

@@ -119,14 +119,7 @@ function UpcomingOccurrences(): JSX.Element | null {
         if (!scheduleState || !currentSchedule) {
             return []
         }
-        // Anchor to now so we only get future occurrences, even if starts_at is far in the past
-        return computePreviewOccurrences(
-            scheduleState,
-            currentSchedule.starts_at,
-            currentSchedule.timezone,
-            undefined,
-            new Date()
-        )
+        return computePreviewOccurrences(scheduleState, currentSchedule.starts_at, currentSchedule.timezone)
     }, [scheduleState, currentSchedule])
 
     const summary = scheduleState ? buildSummary(scheduleState, currentSchedule?.starts_at ?? null) : null
