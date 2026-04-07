@@ -182,7 +182,8 @@ export function computePreviewOccurrences(
     state: ScheduleState,
     startsAt: string,
     timezone?: string,
-    count?: number
+    count?: number,
+    after?: Date
 ): Date[] {
     const limit =
         count ??
@@ -210,6 +211,13 @@ export function computePreviewOccurrences(
         options.dtstart = dtstart
 
         const rule = new RRule(options as ConstructorParameters<typeof RRule>[0])
+
+        if (after) {
+            // Get occurrences starting from `after`, useful for showing future-only runs
+            const farFuture = new Date(after.getTime() + 365 * 24 * 60 * 60 * 1000)
+            return rule.between(after, farFuture, true).slice(0, limit)
+        }
+
         return rule.all((_, i) => i < limit)
     } catch {
         return []

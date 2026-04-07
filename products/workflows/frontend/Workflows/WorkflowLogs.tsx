@@ -119,7 +119,14 @@ function UpcomingOccurrences(): JSX.Element | null {
         if (!scheduleState || !currentSchedule) {
             return []
         }
-        return computePreviewOccurrences(scheduleState, currentSchedule.starts_at, currentSchedule.timezone)
+        // Anchor to now so we only get future occurrences, even if starts_at is far in the past
+        return computePreviewOccurrences(
+            scheduleState,
+            currentSchedule.starts_at,
+            currentSchedule.timezone,
+            undefined,
+            new Date()
+        )
     }, [scheduleState, currentSchedule])
 
     const summary = scheduleState ? buildSummary(scheduleState, currentSchedule?.starts_at ?? null) : null
@@ -131,7 +138,7 @@ function UpcomingOccurrences(): JSX.Element | null {
     const timezone = currentSchedule?.timezone
 
     return (
-        <div className="border rounded-lg p-3 bg-bg-light mb-3 max-w-xl">
+        <div className="border rounded-lg p-3 bg-bg-light max-w-xl">
             {summary && (
                 <div className="flex items-center gap-2 mb-3">
                     <IconClock className="text-muted shrink-0" />
